@@ -5,7 +5,7 @@ function About() {
   const tools = ["Git", "GitHub", "Docker", "Postman", "Stripe API", "VS Code", "Agile/Scrum", "QA Testing (E2E, Integration, Regression)"]
 
   return (
-    <section id="about" className="py-16 sm:py-20 lg:py-28 border-t border-gray-100">
+    <section id="about" className="py-16 sm:py-20 lg:py-28 border-t border-gray-200">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10 sm:gap-12 lg:gap-20">
         {/* Left column */}
         <div>
@@ -37,7 +37,7 @@ function About() {
             </h3>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {languages.map((skill) => (
-                <span key={skill} className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-gray-100 text-gray-700 text-xs sm:text-sm rounded-full">
+                <span key={skill} className="chip px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm">
                   {skill}
                 </span>
               ))}
@@ -50,7 +50,7 @@ function About() {
             </h3>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {frameworks.map((skill) => (
-                <span key={skill} className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-gray-100 text-gray-700 text-xs sm:text-sm rounded-full">
+                <span key={skill} className="chip px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm">
                   {skill}
                 </span>
               ))}
@@ -63,7 +63,7 @@ function About() {
             </h3>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {mlAi.map((skill) => (
-                <span key={skill} className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-gray-100 text-gray-700 text-xs sm:text-sm rounded-full">
+                <span key={skill} className="chip px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm">
                   {skill}
                 </span>
               ))}
@@ -76,7 +76,7 @@ function About() {
             </h3>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {tools.map((skill) => (
-                <span key={skill} className="px-2.5 sm:px-3 py-1 sm:py-1.5 bg-gray-100 text-gray-700 text-xs sm:text-sm rounded-full">
+                <span key={skill} className="chip px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm">
                   {skill}
                 </span>
               ))}

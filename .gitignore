@@ -30,3 +30,6 @@ base/*
 .vercel
 # Local reference files (CV, etc.)
 base/
+
+.vercel
+.env*

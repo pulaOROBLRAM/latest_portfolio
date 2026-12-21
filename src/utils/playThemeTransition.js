@@ -1,89 +1,64 @@
-const FADE_IN_MS = 400
-const EXIT_MS = 700
-const REVEAL_MS = 900
-const FADE_OUT_MS = 450
-const BLOCK_MS = FADE_IN_MS + EXIT_MS
-const CONTENT_END_MS = BLOCK_MS + REVEAL_MS
-const TOTAL_MS = CONTENT_END_MS + FADE_OUT_MS
+const DURATION_MS = 700
+const EASING = 'cubic-bezier(0.65, 0, 0.35, 1)'
 
 let active = false
-
-function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-function applyTimingVars(root) {
-  root.style.setProperty('--tt-fade-in', `${FADE_IN_MS}ms`)
-  root.style.setProperty('--tt-exit', `${EXIT_MS}ms`)
-  root.style.setProperty('--tt-reveal', `${REVEAL_MS}ms`)
-  root.style.setProperty('--tt-fade-out', `${FADE_OUT_MS}ms`)
-  root.style.setProperty('--tt-exit-delay', `${FADE_IN_MS}ms`)
-  root.style.setProperty('--tt-reveal-delay', `${BLOCK_MS}ms`)
-  root.style.setProperty('--tt-fade-out-delay', `${CONTENT_END_MS}ms`)
-  root.style.setProperty('--tt-travel', '2.75rem')
-}
-
-function lockInput() {
-  active = true
-  document.documentElement.classList.add('theme-transition-active')
-  document.getElementById('root')?.setAttribute('inert', '')
-}
-
-function unlockInput() {
-  active = false
-  document.documentElement.classList.remove('theme-transition-active')
-  document.getElementById('root')?.removeAttribute('inert')
-}
 
 export function isThemeTransitionActive() {
   return active
 }
 
-export function playThemeTransition(toTheme, { onBlocked } = {}) {
-  if (prefersReducedMotion()) {
-    onBlocked?.()
-    return Promise.resolve()
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/**
+ * Runs `update` (which swaps the theme) and reveals the new theme as a circle
+ * growing from `origin` ({ x, y } in viewport px) until it covers the screen.
+ * Falls back to an instant swap when View Transitions are unsupported or the
+ * user prefers reduced motion.
+ */
+export async function playThemeTransition(update, origin) {
+  const root = document.documentElement
+
+  if (!document.startViewTransition || prefersReducedMotion()) {
+    update()
+    return
   }
 
-  return new Promise((resolve) => {
-    const root = document.createElement('div')
-    root.className = `theme-transition theme-transition--to-${toTheme}`
-    root.setAttribute('aria-hidden', 'true')
-    root.innerHTML = `
-      <div class="theme-transition__sky">
-        <div class="theme-transition__sun" aria-hidden="true"></div>
-        <div class="theme-transition__moon" aria-hidden="true"></div>
-      </div>
-      <div class="theme-transition__curtain" aria-hidden="true"></div>`
+  const x = origin?.x ?? window.innerWidth / 2
+  const y = origin?.y ?? window.innerHeight / 2
+  const radius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  )
 
-    applyTimingVars(root)
+  active = true
+  // Kill the regular color transitions so the new snapshot is already in its final colors.
+  root.classList.add('theme-switching')
 
-    let finished = false
-    const finish = () => {
-      if (finished) return
-      finished = true
-      root.removeEventListener('animationend', handleOverlayEnd)
-      clearTimeout(blockTimer)
-      clearTimeout(finishTimer)
-      root.remove()
-      unlockInput()
-      resolve()
-    }
+  try {
+    const transition = document.startViewTransition(update)
+    await transition.ready
 
-    const handleOverlayEnd = (event) => {
-      if (event.target !== root || event.animationName !== 'theme-overlay-out') return
-      finish()
-    }
+    root.animate(
+      {
+        clipPath: [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${radius}px at ${x}px ${y}px)`,
+        ],
+      },
+      {
+        duration: DURATION_MS,
+        easing: EASING,
+        pseudoElement: '::view-transition-new(root)',
+      },
+    )
 
-    lockInput()
-    document.body.appendChild(root)
-
-    const blockTimer = setTimeout(() => {
-      root.querySelector('.theme-transition__sky')?.classList.add('is-blocked')
-      onBlocked?.()
-    }, BLOCK_MS)
-
-    root.addEventListener('animationend', handleOverlayEnd)
-    const finishTimer = setTimeout(finish, TOTAL_MS + 50)
-  })
+    await transition.finished
+  } catch {
+    // Transition skipped or aborted: the update callback still ran.
+  } finally {
+    root.classList.remove('theme-switching')
+    active = false
+  }
 }

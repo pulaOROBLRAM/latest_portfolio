@@ -1,79 +1,37 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { isThemeTransitionActive } from '../utils/playThemeTransition'
 import { useTheme } from '../hooks/useTheme'
-
-const SCROLL_TOP_THRESHOLD = 8
-const SCROLL_FALLBACK_MS = 800
-
-function ensureAtTop() {
-  if (window.scrollY <= SCROLL_TOP_THRESHOLD) {
-    return Promise.resolve()
-  }
-
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' })
-
-  return new Promise((resolve) => {
-    const done = () => {
-      if (window.scrollY <= SCROLL_TOP_THRESHOLD) {
-        cleanup()
-      }
-    }
-
-    const cleanup = () => {
-      window.removeEventListener('scroll', done)
-      clearTimeout(fallback)
-      resolve()
-    }
-
-    window.addEventListener('scroll', done, { passive: true })
-    const fallback = setTimeout(cleanup, SCROLL_FALLBACK_MS)
-    done()
-  })
-}
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme()
   const busyRef = useRef(false)
   const [isBusy, setIsBusy] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
   const isDark = theme === 'dark'
   const nextMode = isDark ? 'Light' : 'Dark'
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > SCROLL_TOP_THRESHOLD)
-    }
-
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const handleClick = async () => {
+  const handleClick = async (event) => {
     if (busyRef.current || isThemeTransitionActive()) return
+
+    // Grow the new theme from the button's center (works for mouse, touch and keyboard).
+    const rect = event.currentTarget.getBoundingClientRect()
+    const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
 
     busyRef.current = true
     setIsBusy(true)
     try {
-      await ensureAtTop()
-      await toggleTheme()
+      await toggleTheme(origin)
     } finally {
       busyRef.current = false
       setIsBusy(false)
     }
   }
 
-  const ariaLabel = isScrolled
-    ? `Scroll to top and switch to ${nextMode.toLowerCase()} mode`
-    : `Switch to ${nextMode.toLowerCase()} mode`
-
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={isBusy}
-      aria-label={ariaLabel}
+      aria-label={`Switch to ${nextMode.toLowerCase()} mode`}
       aria-busy={isBusy}
       className="theme-toggle"
     >

@@ -82,7 +82,7 @@ function Contact() {
   const isSubmitting = status === 'submitting'
 
   return (
-    <section id="contact" className="py-20 sm:py-28 border-t border-gray-100">
+    <section id="contact" className="py-20 sm:py-28 border-t border-gray-200">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20">
         {/* Left column - Info */}
         <div>
@@ -105,7 +105,7 @@ function Contact() {
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition"
+                  className="chip chip--link gap-2 px-4 py-2 text-sm"
                 >
                   <span>{social.name}</span>
                 </a>
@@ -184,7 +184,7 @@ function Contact() {
               disabled={isSubmitting}
               className="w-full sm:w-auto px-8 py-3 bg-gray-900 text-white text-sm font-medium rounded-full hover:bg-gray-800 transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {isSubmitting ? 'Sending…' : 'Send message →'}
+              {isSubmitting ? 'Sending…' : 'Send message'}
             </button>
 
             {status === 'success' && (

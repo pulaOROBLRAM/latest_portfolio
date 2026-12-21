@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { playThemeTransition } from '../utils/playThemeTransition'
 
 const STORAGE_KEY = 'theme'
@@ -21,20 +22,23 @@ function getInitialTheme() {
   return getStoredTheme() ?? getSystemTheme() ?? 'light'
 }
 
-async function applyTheme(theme, { animate = false } = {}) {
+function setThemeAttributes(theme) {
+  document.documentElement.setAttribute('data-theme', theme)
+  document.body.setAttribute('data-theme', theme)
+}
+
+function applyTheme(theme, { animate = false, origin, onCommit } = {}) {
   const update = () => {
-    document.documentElement.setAttribute('data-theme', theme)
-    document.body.setAttribute('data-theme', theme)
+    setThemeAttributes(theme)
+    onCommit?.()
   }
 
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!animate || prefersReduced) {
+  if (!animate) {
     update()
-    return
+    return Promise.resolve()
   }
 
-  const transition = playThemeTransition(theme, { onBlocked: update })
-  await transition
+  return playThemeTransition(update, origin)
 }
 
 applyTheme(getInitialTheme())
@@ -66,15 +70,20 @@ export function useTheme() {
     }
   }, [])
 
-  const toggleTheme = useCallback(async () => {
+  // origin: { x, y } viewport point the reveal circle grows from (the toggle button)
+  const toggleTheme = useCallback(async (origin) => {
     const next = theme === 'dark' ? 'light' : 'dark'
-    setThemeState(next)
     try {
       localStorage.setItem(STORAGE_KEY, next)
     } catch {
       // localStorage unavailable
     }
-    await applyTheme(next, { animate: true })
+    await applyTheme(next, {
+      animate: true,
+      origin,
+      // Commit React state inside the swap so the button icon/label land in the new snapshot.
+      onCommit: () => flushSync(() => setThemeState(next)),
+    })
   }, [theme])
 
   return { theme, setTheme, toggleTheme, isDark: theme === 'dark' }

@@ -7,13 +7,12 @@ function Header() {
   const pillRefs = useRef({})
 
   const navLinks = [
-    { name: 'Work', href: '#work' },
     { name: 'About', href: '#about' },
     { name: 'Contact', href: '#contact' }
   ]
 
   useEffect(() => {
-    const sections = ['hero', 'work', 'about', 'contact'].map(id =>
+    const sections = ['hero', 'about', 'contact'].map(id =>
       document.getElementById(id)
     ).filter(Boolean)
 
@@ -68,27 +67,12 @@ function Header() {
 
   return (
     <header className="site-header">
-      <nav className="max-w-5xl mx-auto px-6 py-4 sm:py-1 flex justify-between items-center">
+      <nav className="max-w-7xl mx-auto px-6 py-4 sm:py-1 flex justify-between items-center">
         <a href="#hero" className="site-header__logo" aria-label="Khaki — home">
           <span className="site-header__logo-mark" aria-hidden="true" />
         </a>
 
-        <ul className="hidden sm:flex gap-8">
-          {navLinks.map((link) => (
-            <li key={link.name}>
-              <a
-                href={link.href}
-                className={`site-header__link text-sm ${
-                  activeSection === link.href.substring(1) ? 'site-header__link--active' : ''
-                }`}
-              >
-                {link.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        <div ref={pillsRef} className="site-header__pills sm:hidden">
+        <div ref={pillsRef} className="site-header__pills">
           <span
             className={`site-header__pill-indicator${indicator.ready ? ' site-header__pill-indicator--ready' : ''}`}
             aria-hidden="true"
