@@ -6,19 +6,24 @@ import useHeroSnap from '../../hooks/useHeroSnap'
 
 function Layout({ landing, children }) {
   const landingRef = useRef(null)
-  useHeroSnap(landingRef)
+  const trackRef = useRef(null)
+  useHeroSnap(landingRef, trackRef)
 
   return (
     <div className="app-canvas">
       <ThemeToggle />
       <Header />
-      <div ref={landingRef} className="app-landing">
-        {landing}
+      {/* The scrolling content (not the fixed header/toggle/backdrop): useHeroSnap slides it
+          with a compositor transform between the hero and the next section. */}
+      <div ref={trackRef} className="app-track">
+        <div ref={landingRef} className="app-landing">
+          {landing}
+        </div>
+        <main className="app-main">
+          {children}
+        </main>
+        <Footer />
       </div>
-      <main className="app-main">
-        {children}
-      </main>
-      <Footer />
     </div>
   )
 }

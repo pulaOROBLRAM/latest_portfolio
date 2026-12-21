@@ -16,28 +16,40 @@ function Header() {
       document.getElementById(id)
     ).filter(Boolean)
 
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY + 120
+    let frame = 0
+    let last = null
 
+    // At most once per frame, after the frame's scroll has been applied: reading layout
+    // straight from every scroll event competes with the scroll itself on the main thread.
+    const update = () => {
+      frame = 0
       let current = 'hero'
 
+      // getBoundingClientRect().top is already relative to the viewport
       for (let i = sections.length - 1; i >= 0; i--) {
-        const section = sections[i]
-        if (!section) continue
-        const top = section.getBoundingClientRect().top + window.scrollY
-        if (top <= scrollPosition) {
-          current = section.id
+        if (sections[i].getBoundingClientRect().top <= 120) {
+          current = sections[i].id
           break
         }
       }
 
-      setActiveSection(current)
+      if (current !== last) {
+        last = current
+        setActiveSection(current)
+      }
     }
 
-    window.addEventListener('scroll', handleScroll)
-    handleScroll()
+    const handleScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
 
-    return () => window.removeEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    update()
+
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', handleScroll)
+    }
   }, [])
 
   useLayoutEffect(() => {

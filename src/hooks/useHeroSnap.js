@@ -2,31 +2,52 @@ import { useEffect } from 'react'
 
 // The hero behaves like a full-screen slide: the page never rests halfway through it.
 // Desktop: one wheel/keyboard step slides between the hero and the next section.
-// Touch: the page follows the finger, then slides on when the pull passes PULL_RATIO
-// of the screen (or is a quick flick), and springs back otherwise.
+// Touch: the page follows the finger, then slides on when the pull passes PULL_RATIO of
+// the screen (or is a quick flick), and springs back otherwise.
+//
+// Smoothness: nothing here animates the scroll position frame by frame. A JS scroll loop
+// runs on the main thread, and iOS Safari caps requestAnimationFrame at 60 fps (30 fps in
+// Low Power Mode). Instead every slide is a FLIP:
+//   1. jump the real scroll position straight to the destination,
+//   2. in the same frame, offset the page with an equal and opposite transform so nothing
+//      visibly moves,
+//   3. let a Web Animation ease that transform back to zero.
+// Transform animations run on the compositor, at the display's refresh rate and unaffected
+// by main-thread work, and the page ends on its real scroll position with no transform.
+// While a finger drags, the page follows it via the same transform (no scroll, no layout).
 
-const DURATION = 750
+const DURATION = 750 // a full-screen wheel/keyboard slide
+const MIN_DURATION = 300
+const RELEASE_MIN = 260 // touch release: duration adapts to the finger's speed...
+const RELEASE_MAX = 560 // ...within these bounds
 const PULL_RATIO = 0.22
-const FLICK_SPEED = 0.6 // px per ms
-const FLICK_MIN = 40 // px
+const FLICK_SPEED = 0.45 // px per ms
+const FLICK_MIN = 24 // px
 const WHEEL_COOLDOWN = 450 // ms after a slide in which trackpad momentum is swallowed
 const EDGE = 2 // px tolerance when deciding whether we sit exactly on a slide
 
-const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)' // easeInOutCubic
+// easeOutCubic: starts at 3× its average speed, which lets a release continue at the
+// finger's own speed (duration = 3 × distance / speed) instead of lurching.
+const EASE_OUT = 'cubic-bezier(0.33, 1, 0.68, 1)'
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
 function jumpTo(y) {
   window.scrollTo({ top: y, behavior: 'instant' })
 }
 
-export default function useHeroSnap(landingRef) {
+export default function useHeroSnap(landingRef, trackRef) {
   useEffect(() => {
     const landing = landingRef.current
-    if (!landing) return
+    const track = trackRef.current
+    if (!landing || !track) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-    let frame = 0
-    let animating = false
+    let anim = null // the running slide (a Web Animation on the track)
+    let animTo = 0 // where it is heading
+    let offset = 0 // inline translateY on the track while a finger holds it
     let lockUntil = 0
     let touch = null
     let settleTimer = 0
@@ -38,33 +59,60 @@ export default function useHeroSnap(landingRef) {
     const inHero = (y = window.scrollY) => y < target() - EDGE
     const modalOpen = () => document.body.style.overflow === 'hidden'
 
-    const slideTo = (to) => {
-      cancelAnimationFrame(frame)
-      const from = window.scrollY
-      const distance = to - from
+    const setOffset = (px) => {
+      offset = px
+      track.style.transform = px ? `translate3d(0, ${px}px, 0)` : ''
+    }
+
+    // Stop a running slide exactly where it is on screen, so a finger can grab it.
+    const freeze = () => {
+      if (!anim) return
+      const t = getComputedStyle(track).transform
+      const px = t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0
+      anim.cancel()
+      anim = null
+      setOffset(px)
+    }
+
+    const settle = () => {
+      anim = null
+      track.style.willChange = ''
+      lockUntil = performance.now() + WHEEL_COOLDOWN
+    }
+
+    // Slide to scroll position `to`, from wherever the page currently looks to be.
+    // `speed` (px/ms) is the finger's release speed, if any.
+    const slideTo = (to, speed = 0) => {
+      freeze()
+      const visual = window.scrollY - offset // what's on screen right now
+      const distance = to - visual
+
+      if (Math.abs(to - window.scrollY) >= 1) jumpTo(to)
+      setOffset(0)
       if (Math.abs(distance) < 1 || reducedMotion.matches) {
-        jumpTo(to)
-        animating = false
-        lockUntil = performance.now() + WHEEL_COOLDOWN
+        settle()
         return
       }
 
-      // Shorter distances (e.g. finishing a touch pull) take proportionally less time.
-      const duration = Math.max(320, DURATION * Math.min(1, Math.abs(distance) / window.innerHeight))
-      const start = performance.now()
-      animating = true
-
-      const step = (now) => {
-        const t = Math.min(1, (now - start) / duration)
-        jumpTo(from + distance * easeInOutCubic(t))
-        if (t < 1) {
-          frame = requestAnimationFrame(step)
-        } else {
-          animating = false
-          lockUntil = performance.now() + WHEEL_COOLDOWN
-        }
+      let duration, easing
+      if (speed > 0) {
+        duration = clamp((3 * Math.abs(distance)) / speed, RELEASE_MIN, RELEASE_MAX)
+        easing = EASE_OUT
+      } else {
+        duration = Math.max(MIN_DURATION, DURATION * Math.min(1, Math.abs(distance) / window.innerHeight))
+        easing = EASE_IN_OUT
       }
-      frame = requestAnimationFrame(step)
+
+      track.style.willChange = 'transform'
+      animTo = to
+      const a = track.animate(
+        [{ transform: `translate3d(0, ${distance}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+        { duration, easing },
+      )
+      anim = a
+      a.onfinish = () => {
+        if (anim === a) settle()
+      }
     }
 
     // ---------- Wheel (mouse / trackpad) ----------
@@ -73,7 +121,7 @@ export default function useHeroSnap(landingRef) {
       const y = window.scrollY
       const end = target()
 
-      if (animating || performance.now() < lockUntil) {
+      if (anim || touch || performance.now() < lockUntil) {
         // Swallow momentum while a slide is running or just finished near the hero.
         if (y < end + window.innerHeight * 0.5) e.preventDefault()
         return
@@ -100,7 +148,7 @@ export default function useHeroSnap(landingRef) {
       const y = window.scrollY
       const end = target()
 
-      if (animating) {
+      if (anim) {
         if ((down || up) && y < end + EDGE) e.preventDefault()
         return
       }
@@ -120,24 +168,27 @@ export default function useHeroSnap(landingRef) {
         return
       }
       const y = window.scrollY
-      const end = target()
       // Only take over when the gesture starts on the hero or exactly at the top of the next section.
-      if (y > end + EDGE) {
+      if (y > target() + EDGE && !anim) {
         touch = null
         return
       }
-      cancelAnimationFrame(frame)
-      animating = false
+      const interrupted = !!anim
+      freeze()
       const t = e.touches[0]
+      const startVisual = y - offset
       touch = {
         x: t.clientX,
         y: t.clientY,
-        startScroll: y,
-        fromHero: inHero(y),
+        scroll: y,
+        base: offset,
+        startVisual,
+        fromHero: inHero(startVisual),
+        resumeTo: interrupted ? animTo : null,
         axis: null, // 'y' once we own the gesture, 'skip' to leave it to the browser
         lastY: t.clientY,
         lastTime: performance.now(),
-        velocity: 0,
+        velocity: 0, // px/ms, > 0: finger moving down
       }
     }
 
@@ -154,44 +205,55 @@ export default function useHeroSnap(landingRef) {
           return
         }
         // Sitting on the next section and scrolling further down: normal page scroll.
-        if (!touch.fromHero && dy < 0) {
+        if (!touch.fromHero && dy < 0 && !touch.base) {
           touch.axis = 'skip'
           return
         }
         touch.axis = 'y'
+        track.style.willChange = 'transform'
       }
 
       if (e.cancelable) e.preventDefault()
 
       const now = performance.now()
       const dt = Math.max(1, now - touch.lastTime)
-      touch.velocity = (t.clientY - touch.lastY) / dt
+      const v = (t.clientY - touch.lastY) / dt
+      touch.velocity = touch.velocity * 0.2 + v * 0.8 // light smoothing against jittery samples
       touch.lastY = t.clientY
       touch.lastTime = now
 
-      const end = target()
-      jumpTo(Math.min(end, Math.max(0, touch.startScroll - dy)))
+      // Follow the finger with a transform only: no scrolling, no layout.
+      const visual = clamp(touch.scroll - touch.base - dy, 0, target())
+      setOffset(touch.scroll - visual)
     }
 
     const onTouchEnd = () => {
       if (!touch) return
       const g = touch
       touch = null
-      if (g.axis !== 'y') return
 
-      const pulled = g.startScroll - window.scrollY // > 0: page moved up (towards hero)
-      const distance = Math.abs(pulled)
-      const threshold = window.innerHeight * PULL_RATIO
-      const flick = Math.abs(g.velocity) > FLICK_SPEED && distance > FLICK_MIN
-
-      if (g.fromHero) {
-        // Pulled up from the hero: go on to the next section, or settle back on the hero.
-        const goingDown = window.scrollY > g.startScroll
-        slideTo(goingDown && (distance > threshold || flick) ? target() : 0)
-      } else {
-        // Pulled down from the next section: return to the hero, or stay put.
-        slideTo(pulled > 0 && (distance > threshold || flick) ? 0 : target())
+      if (g.axis !== 'y') {
+        // A tap or sideways swipe that caught a slide mid-way: let it carry on.
+        if (g.resumeTo !== null) slideTo(g.resumeTo)
+        return
       }
+
+      const end = target()
+      const visual = window.scrollY - offset
+      const moved = Math.abs(visual - g.startVisual)
+      // The finger stopped before lifting: no flick.
+      const velocity = performance.now() - g.lastTime > 90 ? 0 : g.velocity
+      const pull = window.innerHeight * PULL_RATIO
+
+      let to
+      if (velocity < -FLICK_SPEED && moved > FLICK_MIN) to = end // flicked up: next section
+      else if (velocity > FLICK_SPEED && moved > FLICK_MIN) to = 0 // flicked down: hero
+      else if (g.startVisual < end / 2) to = visual > pull ? end : 0
+      else to = visual < end - pull ? 0 : end
+
+      // Only carry the finger's speed into the slide if it is heading the same way.
+      const towards = Math.sign(to - visual) === Math.sign(-velocity)
+      slideTo(to, towards ? Math.abs(velocity) : 0)
     }
 
     // ---------- Fallback: never come to rest inside the hero ----------
@@ -201,9 +263,9 @@ export default function useHeroSnap(landingRef) {
       if (y !== lastY) lastDir = y > lastY ? 1 : -1
       lastY = y
       clearTimeout(settleTimer)
-      if (animating || touch) return
+      if (anim || touch) return
       settleTimer = setTimeout(() => {
-        if (animating || touch || modalOpen()) return
+        if (anim || touch || modalOpen()) return
         const now = window.scrollY
         if (now > EDGE && inHero(now)) slideTo(lastDir < 0 ? 0 : target())
       }, 140)
@@ -218,7 +280,9 @@ export default function useHeroSnap(landingRef) {
     window.addEventListener('scroll', onScroll, { passive: true })
 
     return () => {
-      cancelAnimationFrame(frame)
+      anim?.cancel()
+      setOffset(0)
+      track.style.willChange = ''
       clearTimeout(settleTimer)
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKeyDown)
@@ -228,5 +292,5 @@ export default function useHeroSnap(landingRef) {
       window.removeEventListener('touchcancel', onTouchEnd)
       window.removeEventListener('scroll', onScroll)
     }
-  }, [landingRef])
+  }, [landingRef, trackRef])
 }

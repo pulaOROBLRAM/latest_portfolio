@@ -238,6 +238,9 @@ body {
 
 .app-landing {
   background: transparent;
+  /* Touch: the hero doesn't pan vertically on its own; useHeroSnap moves the page with the
+     finger and slides it on release. Sideways panning (the card strip) and zoom stay native. */
+  touch-action: pan-x pinch-zoom;
 }
 
 .site-header {
