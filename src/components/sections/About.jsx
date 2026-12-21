@@ -1,8 +1,8 @@
 function About() {
-  const languages = ["Python", "Java", "Kotlin", "JavaScript", "PHP", "C", "C++", "C#"]
-  const frameworks = ["React", "FastAPI", "TensorFlow/TF Lite", "ASP.NET"]
-  const mlAi = ["Transfer Learning", "Incremental Learning", "Model Deployment", "Dataset Auditing", "Data Preprocessing"]
-  const tools = ["ML Classification", "Computer Vision", "OpenCV", "Agile", "Git", "VS Code", "Figma", "Postman", "Docker"]
+  const languages = ["Python", "JavaScript", "Java", "Kotlin", "PHP", "HTML5", "CSS3"]
+  const frameworks = ["React", "FastAPI", "TensorFlow", "TensorFlow Lite", "OpenCV"]
+  const mlAi = ["Computer Vision", "Transfer Learning", "CNN Fine-Tuning", "Incremental Learning", "Dataset Auditing", "Data Preprocessing", "LLM Integration", "Edge/On-Device Model Deployment"]
+  const tools = ["Git", "GitHub", "Docker", "Postman", "Stripe API", "VS Code", "Agile/Scrum", "QA Testing (E2E, Integration, Regression)"]
 
   return (
     <section id="about" className="py-16 sm:py-20 lg:py-28 border-t border-gray-100">
@@ -14,13 +14,17 @@ function About() {
           </h2>
           <div className="space-y-3 sm:space-y-4 text-sm sm:text-base text-gray-500 leading-relaxed">
             <p>
-              I'm an ML Engineer and full-stack developer specializing in building intelligent 
-              applications that solve real-world problems. With expertise across the full stack and machine learning,
-              I bridge the gap between frontend experiences and backend intelligence.
+              I'm a Software Developer and ML Engineer specializing in full-stack web development,
+              computer vision (transfer learning &amp; image classification), LLM integration, and backend
+              API engineering.
             </p>
             <p>
-              My focus is on creating efficient, scalable solutions — whether that's deploying 
-              TensorFlow models, building responsive React interfaces, or architecting FastAPI backends.
+              I build production-grade systems with React and FastAPI, optimize deep learning models for
+              web and mobile deployment, and audit large-scale datasets within Agile teams.
+            </p>
+            <p>
+              Currently a Software Developer at <span className="font-medium text-gray-700">Streamsoft Inc.</span> (May 2025 – Present).
+              BS Computer Science, Pampanga State University (2021 – 2025).
             </p>
           </div>
         </div>

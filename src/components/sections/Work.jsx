@@ -15,8 +15,26 @@ function Work() {
   const projects = [
 
     {
-
       id: 1,
+      title: "myskinvue.ai",
+      category: "WebApp · React, FastAPI",
+      year: "2026",
+      description: "An AI-powered dermatology platform leveraging Gemini to deliver clinically validated assessments and highly personalized skincare regimens.",
+      image: "images/myskinvue.png",
+
+      contributions: [
+
+        "Designed and built a responsive UI/UX that adapts across desktop, tablet, and mobile viewports while adhering to Americans with Disabilities Act (ADA) accessibility standards.",
+        "Researched, analyzed, and integrated data frameworks for a new suite of assessments, successfully launching them within the application.",
+        "Enforced strict server-side payload validation and security controls — including payload dimensions, image types, and content MIME types — to protect API endpoints against malformed or malicious requests.",
+        "Authored and executed manual and automated end-to-end (E2E) test suites to guarantee cross-browser reliability and seamless user flow integrity.",
+        "Conducted rigorous QA testing and validation on new assessments and AI model performance, ensuring maximum accuracy and system reliability."
+
+      ]
+    },
+    {
+
+      id: 2,
       title: "Skinsight AI v1",
       category: "WebApp",
       year: "2025",
@@ -33,19 +51,42 @@ function Work() {
       ],
     },
     {
-      id: 2,
-      title: "Skinsight AI v2",
-      category: "WebApp",
-      year: "2026",
-      description: "An AI-powered dermatology platform leveraging Gemini to deliver clinically validated assessments and highly personalized skincare regimens.",
-      image: "images/skinsight.png",
-
+      id: 3,
+      title: "WSS — Web-Based Skin Screening",
+      category: "WebApp · ML",
+      year: "",
+      description: "A multi-model CNN inference system built with Python, FastAPI, and React that analyzes dermatological images to classify 20 common skin conditions.",
+      image: "",
       contributions: [
-
-        "Researched, analyzed, and integrated data frameworks for a new suite of assessments, successfully launching them within the application.",
-        "Strengthened application security by implementing strict validation protocols for payload dimensions, image types, and content MIME types.",
-        "Conducted rigorous QA testing and validation on new assessments and AI model performance, ensuring maximum accuracy and system reliability."
-      
+        "Engineered a multi-model inference architecture using 6 specialized models to analyze dermatological image data and classify 20 common skin conditions.",
+        "Curated, cleaned, and audited online dermatological datasets for CNN fine-tuning, resolving severe overfitting and raising performance from ~80% training / 26% validation accuracy to 100% training / 84% validation accuracy."
+      ]
+    },
+    {
+      id: 4,
+      title: "SKANS — Skin Disease Detection on Android",
+      category: "Mobile App · ML",
+      year: "",
+      description: "An Android app (Java, TensorFlow Lite, OpenCV) that runs an on-device transfer-learning model to classify 8 skin disease categories offline.",
+      image: "",
+      contributions: [
+        "Engineered and deployed an on-device TensorFlow Lite model using transfer learning to classify 8 skin disease categories, achieving ≥95% validation accuracy.",
+        "Designed end-to-end mobile ML pipelines covering image preprocessing, model fine-tuning, quantization/optimization, and offline inference for real-time decision support.",
+        "Curated a hybrid dataset of web-scraped and personally captured clinical images to improve generalization across diverse lighting conditions and skin tones.",
+        "Tuned the model architecture for mobile hardware constraints, balancing inference latency, memory footprint, and predictive accuracy on Android devices."
+      ]
+    },
+    {
+      id: 5,
+      title: "CCS Inventory System",
+      category: "Inventory System · Pampanga State University",
+      year: "",
+      description: "An equipment inventory system for the College of Computing Studies with QR code asset tagging and hardware scanner integration.",
+      image: "",
+      contributions: [
+        "Engineered the end-to-end system architecture and authored technical documentation, including ERDs, system flowcharts, and process diagrams.",
+        "Integrated a QR code library to automate unique asset tag generation and real-time item scanning for equipment tracking and inventory audits.",
+        "Deployed the application across CCS department machines with dedicated hardware QR code scanner integration."
       ]
     }
   ]
@@ -100,6 +141,16 @@ function Work() {
 
             <div className="relative overflow-hidden rounded-lg sm:rounded-2xl bg-gray-100 mb-2 sm:mb-4 aspect-square sm:aspect-[4/3]">
 
+              {!project.image ? (
+
+                <div className="absolute inset-0 flex items-center justify-center p-3 sm:p-6 bg-gradient-to-br from-gray-100 to-gray-200 text-center text-xs sm:text-lg font-semibold text-gray-500 group-hover:scale-105 transition-transform duration-500">
+
+                  {project.title.split(' — ')[0]}
+
+                </div>
+
+              ) : (<>
+
               {!loadedImages[project.id] && (
 
                 <div className="absolute inset-0 bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 animate-pulse" />
@@ -129,6 +180,8 @@ function Work() {
                 }}
 
               />
+
+              </>)}
 
             </div>
 

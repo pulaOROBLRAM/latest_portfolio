@@ -13,7 +13,7 @@ function Hero() {
         </h1>
 
         <p className="hero__subtitle">
-          Full-stack developer specializing in web apps and AI-powered solutions.
+          Software Developer &amp; ML Engineer building production-grade React and FastAPI systems, computer vision models, and LLM-powered apps.
         </p>
 
         <div className="hero__actions">
